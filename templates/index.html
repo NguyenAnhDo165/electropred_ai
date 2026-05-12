@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>⚡ ElectroPred AI - Dự đoán tiền điện sinh viên</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+  <link rel="stylesheet" href="/static/style.css" />
+</head>
+<body>
+<header>
+  <div class="container header-inner">
+    <div class="logo">
+      <div class="logo-icon">⚡</div>
+      <div class="logo-text">
+        <h1>ElectroPred AI</h1>
+        <p>Dự đoán tiền điện sinh viên bằng Random Forest + Flask API</p>
+      </div>
+    </div>
+    <div class="badge" id="model-status">Đang tải mô hình...</div>
+  </div>
+</header>
+
+<main class="container">
+  <nav class="nav-tabs">
+    <button class="nav-tab active" data-tab="predict">🔮 Dự đoán</button>
+    <button class="nav-tab" data-tab="model">📊 Mô hình</button>
+    <button class="nav-tab" data-tab="data">🗂️ Test data</button>
+    <button class="nav-tab" data-tab="insight">💡 Phân tích</button>
+    <button class="nav-tab" data-tab="history">📋 Lịch sử</button>
+  </nav>
+
+  <section class="panel active" id="panel-predict">
+    <div class="grid-2">
+      <div>
+        <div class="card">
+          <div class="card-title">🏠 Thông tin phòng trọ</div>
+          <div class="field"><label>Số người: <span id="lbl-songuoi">2</span></label><input type="range" id="songuoi" min="1" max="12" value="2"></div>
+          <div class="field"><label>Diện tích phòng: <span id="lbl-dientichphong">20</span> m²</label><input type="range" id="dientichphong" min="8" max="70" value="20"></div>
+          <div class="field"><label>Tầng: <span id="lbl-tang">1</span></label><input type="range" id="tang" min="0" max="15" value="1"></div>
+          <div class="field"><label>Loại nhà</label><select id="loainha"><option value="0">Nhà trọ truyền thống</option><option value="1">Chung cư mini / căn hộ dịch vụ</option><option value="2">Kí túc xá</option><option value="3">Phòng lớn chia nhỏ</option></select></div>
+        </div>
+        <div class="card">
+          <div class="card-title">🔌 Thiết bị điện</div>
+          <div class="field"><label>Số máy lạnh: <span id="lbl-maylanh">1</span></label><input type="range" id="maylanh" min="0" max="4" value="1"></div>
+          <div class="field"><label>Giờ bật máy lạnh/ngày: <span id="lbl-sogiobatmaylanh">6</span> giờ</label><input type="range" id="sogiobatmaylanh" min="0" max="24" value="6"></div>
+          <div class="field"><label>Số quạt: <span id="lbl-quat">2</span></label><input type="range" id="quat" min="0" max="13" value="2"></div>
+          <div class="field"><label>Tủ lạnh</label><div class="toggle-group"><button class="toggle-btn active" id="tulanh-1" type="button">Có</button><button class="toggle-btn" id="tulanh-0" type="button">Không</button></div></div>
+        </div>
+        <div class="card">
+          <div class="card-title">💵 Đơn giá điện phòng trọ</div>
+          <div class="field">
+            <label>Chọn tiền điện / kWh</label>
+            <select id="price_per_kwh">
+              <option value="3200">3.200đ/kWh</option>
+              <option value="3500" selected>3.500đ/kWh</option>
+              <option value="3800">3.800đ/kWh</option>
+              <option value="4000">4.000đ/kWh</option>
+            </select>
+          </div>
+          <div class="info-box">
+            Công thức mới: mô hình dự đoán số kWh trước, sau đó lấy <strong>kWh dự kiến × đơn giá bạn chọn</strong>.
+          </div>
+        </div>
+        <button class="predict-btn" id="predict-btn">⚡ Dự đoán tiền điện</button>
+      </div>
+      <div>
+        <div class="result-box" id="result-box">
+          <div class="result-label">Tiền điện dự đoán / tháng</div>
+          <div class="result-amount" id="result-amount">—</div>
+          <div class="result-sub" id="result-sub">—</div>
+          <div class="result-tips">
+            <div class="tip-item"><div class="tip-icon">💸</div><div class="tip-label">Mỗi người</div><div class="tip-val" id="tip-person">—</div></div>
+            <div class="tip-item"><div class="tip-icon">📅</div><div class="tip-label">Mỗi ngày</div><div class="tip-val" id="tip-day">—</div></div>
+            <div class="tip-item"><div class="tip-icon">📈</div><div class="tip-label">Mức tiêu thụ</div><div class="tip-val" id="tip-level">—</div></div>
+          </div>
+          <div class="meter-labels"><span>Thấp</span><span>Trung bình</span><span>Cao</span></div>
+          <div class="meter-bar"><div class="meter-fill" id="meter-fill"></div></div>
+          <div class="info-box" id="result-advice"></div>
+        </div>
+        <div class="card" id="radar-card" style="display:none"><div class="card-title">📡 Phân tích tức thời</div><div class="chart-wrap chart-wrap-radar"><canvas id="radarChart"></canvas></div></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-model">
+    <div class="grid-4" id="metric-cards"></div>
+    <div class="card"><div class="card-title">🧹 Lọc outlier & giảm sai số</div><div class="info-box" id="cleaning-box">Đang tải thống kê làm sạch dữ liệu...</div></div>
+    <div class="grid-2">
+      <div class="card"><div class="card-title">📊 Dự đoán vs thực tế</div><div class="chart-wrap"><canvas id="scatterChart"></canvas></div></div>
+      <div class="card"><div class="card-title">🎯 Phân phối sai số</div><div class="chart-wrap"><canvas id="errorChart"></canvas></div></div>
+    </div>
+    <div class="card"><div class="card-title">🏆 Tầm quan trọng đặc trưng</div><div class="chart-wrap"><canvas id="importanceChart"></canvas></div></div>
+    <div class="card"><div class="card-title">📈 So sánh mô hình</div><table class="data-table"><thead><tr><th>Mô hình</th><th>R²</th><th>MAE</th><th>RMSE</th><th>MAE CV</th></tr></thead><tbody id="model-table"></tbody></table></div>
+      <div class="card"><div class="card-title">🚫 Outlier đã loại khỏi tập train/test</div><div style="margin-bottom:10px;color:var(--text2);font-size:12px" id="outlier-count"></div><div class="scrollable"><table class="data-table"><thead><tr><th>#</th><th>Dòng gốc</th><th>Người</th><th>Máy lạnh</th><th>Quạt</th><th>Tiền điện</th><th>kWh</th><th>Lý do</th></tr></thead><tbody id="outlier-tbody"></tbody></table></div></div>
+  </section>
+
+  <section class="panel" id="panel-data">
+    <div class="card"><div class="card-title">🗂️ Kết quả dự đoán trên tập test</div><input id="search" class="search-box" placeholder="Tìm theo loại nhà, số người, sai số..."><div class="scrollable"><table class="data-table"><thead><tr><th>#</th><th>Người</th><th>Máy lạnh</th><th>Quạt</th><th>Diện tích</th><th>Loại nhà</th><th>Thực tế</th><th>Dự đoán</th><th>Sai số %</th></tr></thead><tbody id="test-tbody"></tbody></table></div></div>
+  </section>
+
+  <section class="panel" id="panel-insight">
+    <div class="grid-2"><div class="card"><div class="card-title">🔥 Tiền điện theo loại nhà</div><div class="chart-wrap"><canvas id="houseChart"></canvas></div></div><div class="card"><div class="card-title">📌 Tiền điện theo số người</div><div class="chart-wrap"><canvas id="peopleChart"></canvas></div></div></div>
+    <div class="card"><div class="card-title">💡 Gợi ý tiết kiệm</div><div class="grid-3"><div class="tip-item"><div class="tip-icon">❄️</div><div class="tip-val">Máy lạnh</div><div class="tip-label">Ưu tiên 26°C, tắt khi ra khỏi phòng, vệ sinh lưới lọc định kỳ.</div></div><div class="tip-item"><div class="tip-icon">🌬️</div><div class="tip-val">Quạt</div><div class="tip-label">Kết hợp quạt với máy lạnh để giảm thời gian làm lạnh sâu.</div></div><div class="tip-item"><div class="tip-icon">🔌</div><div class="tip-val">Thiết bị chờ</div><div class="tip-label">Rút sạc và ổ cắm khi không dùng để giảm hao phí điện nền.</div></div></div></div>
+  </section>
+
+  <section class="panel" id="panel-history"><div class="card"><div class="card-title">📋 Lịch sử dự đoán</div><div id="history-empty" class="empty">Chưa có lịch sử.</div><table class="data-table" id="history-table" style="display:none"><thead><tr><th>#</th><th>Thời gian</th><th>Người</th><th>Máy lạnh</th><th>Diện tích</th><th>Đơn giá</th><th>kWh</th><th>Kết quả</th><th>Mức</th></tr></thead><tbody id="history-tbody"></tbody></table><button class="danger-btn" id="clear-history">Xóa lịch sử</button></div></section>
+
+
+</main>
+
+<footer><div class="container"><p>ElectroPred AI · Data split 80/20 random_state=42 · Flask + Random Forest</p></div></footer>
+<script src="/static/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,118 @@
+{
+  "features": [
+    "songuoi",
+    "maylanh",
+    "quat",
+    "tulanh",
+    "sogiobatmaylanh",
+    "dientichphong",
+    "tang",
+    "loainha"
+  ],
+  "target": "tiendien",
+  "best_model": "Gradient Boosting",
+  "random_state": 42,
+  "split": {
+    "train": 191,
+    "test": 48,
+    "test_size": 0.2
+  },
+  "dataset_rows_after_clean": 239,
+  "average_price_per_kwh": 3500.0,
+  "cleaning": {
+    "raw_rows": 285,
+    "rows_after_basic_clean": 285,
+    "outliers_removed": 46,
+    "rows_after_outlier_removal": 239,
+    "target_winsorize": {
+      "p01": 58460.0,
+      "p99": 1119556.0
+    },
+    "methods": [
+      "domain validation",
+      "effective price/kWh consistency check",
+      "sokWh × tien/kWh consistency check",
+      "IQR + robust MAD z-score",
+      "1%-99% winsorization for target",
+      "log1p target transformation",
+      "5-fold cross-validation model selection"
+    ]
+  },
+  "model_comparison": [
+    {
+      "name": "Random Forest Robust",
+      "r2": 0.8094618635717561,
+      "mae": 69543.46216246895,
+      "rmse": 105427.34666023299,
+      "cv_mae": 83687.8946111473
+    },
+    {
+      "name": "Extra Trees Robust",
+      "r2": 0.8454023695549268,
+      "mae": 63551.33628130963,
+      "rmse": 94965.0358405033,
+      "cv_mae": 81500.01094122548
+    },
+    {
+      "name": "Gradient Boosting",
+      "r2": 0.8743752716580403,
+      "mae": 54791.78493423507,
+      "rmse": 85605.14904517506,
+      "cv_mae": 76108.69517215803
+    },
+    {
+      "name": "Huber Regression",
+      "r2": 0.470089388551606,
+      "mae": 104107.19717233111,
+      "rmse": 175818.11846735844,
+      "cv_mae": 106048.39566016794
+    },
+    {
+      "name": "Ridge",
+      "r2": 0.6364251832664174,
+      "mae": 103884.01914692805,
+      "rmse": 145632.80581609323,
+      "cv_mae": 116451.79257028468
+    }
+  ],
+  "feature_importance": [
+    {
+      "feature": "dientichphong",
+      "importance": 0.5223489257018401
+    },
+    {
+      "feature": "songuoi",
+      "importance": 0.14498175932299237
+    },
+    {
+      "feature": "sogiobatmaylanh",
+      "importance": 0.11929662517213571
+    },
+    {
+      "feature": "tulanh",
+      "importance": 0.06227970784967202
+    },
+    {
+      "feature": "quat",
+      "importance": 0.05150887709040131
+    },
+    {
+      "feature": "tang",
+      "importance": 0.04018424726952565
+    },
+    {
+      "feature": "maylanh",
+      "importance": 0.038085236807498334
+    },
+    {
+      "feature": "loainha",
+      "importance": 0.021314620785934504
+    }
+  ],
+  "summary": {
+    "money_min": 58460.0,
+    "money_max": 1119556.0,
+    "money_mean": 411545.80753138073,
+    "kwh_mean": 112.2970711297071
+  }
+}
