@@ -1,6 +1,4 @@
-# ElectroPred AI - Linear Regression Only
-
-Bản này đã được sửa theo yêu cầu: **chỉ sử dụng Linear Regression**, không dùng Random Forest, Gradient Boosting, Extra Trees, Ridge hay Huber Regression.
+# ElectroPred AI - Linear Regression Only.
 
 ## Logic dự đoán
 
