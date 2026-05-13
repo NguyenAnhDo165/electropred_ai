@@ -9,110 +9,110 @@
     "tang",
     "loainha"
   ],
-  "target": "tiendien",
-  "best_model": "Gradient Boosting",
+  "target": "sokWh",
+  "target_description": "Dự đoán số kWh bằng Linear Regression, sau đó tiền điện = kWh × đơn giá người dùng chọn.",
+  "best_model": "Linear Regression",
+  "model_type": "LinearRegression",
+  "only_model_used": true,
   "random_state": 42,
   "split": {
-    "train": 191,
-    "test": 48,
+    "train": 194,
+    "test": 49,
     "test_size": 0.2
   },
-  "dataset_rows_after_clean": 239,
+  "dataset_rows_after_clean": 243,
   "average_price_per_kwh": 3500.0,
   "cleaning": {
     "raw_rows": 285,
     "rows_after_basic_clean": 285,
-    "outliers_removed": 46,
-    "rows_after_outlier_removal": 239,
+    "outliers_removed": 42,
+    "rows_after_outlier_removal": 243,
     "target_winsorize": {
-      "p01": 58460.0,
-      "p99": 1119556.0
+      "target": "sokWh",
+      "p01": 15.52,
+      "p99": 317.3799999999998
     },
     "methods": [
       "domain validation",
       "effective price/kWh consistency check",
       "sokWh × tien/kWh consistency check",
       "IQR + robust MAD z-score",
-      "1%-99% winsorization for target",
-      "log1p target transformation",
-      "5-fold cross-validation model selection"
+      "1%-99% winsorization for sokWh",
+      "Linear Regression only",
+      "80/20 random train-test split",
+      "5-fold cross-validation"
     ]
   },
   "model_comparison": [
     {
-      "name": "Random Forest Robust",
-      "r2": 0.8094618635717561,
-      "mae": 69543.46216246895,
-      "rmse": 105427.34666023299,
-      "cv_mae": 83687.8946111473
-    },
-    {
-      "name": "Extra Trees Robust",
-      "r2": 0.8454023695549268,
-      "mae": 63551.33628130963,
-      "rmse": 94965.0358405033,
-      "cv_mae": 81500.01094122548
-    },
-    {
-      "name": "Gradient Boosting",
-      "r2": 0.8743752716580403,
-      "mae": 54791.78493423507,
-      "rmse": 85605.14904517506,
-      "cv_mae": 76108.69517215803
-    },
-    {
-      "name": "Huber Regression",
-      "r2": 0.470089388551606,
-      "mae": 104107.19717233111,
-      "rmse": 175818.11846735844,
-      "cv_mae": 106048.39566016794
-    },
-    {
-      "name": "Ridge",
-      "r2": 0.6364251832664174,
-      "mae": 103884.01914692805,
-      "rmse": 145632.80581609323,
-      "cv_mae": 116451.79257028468
+      "name": "Linear Regression",
+      "r2": 0.6007739355685939,
+      "mae": 28.639300838324687,
+      "rmse": 39.689034317675016,
+      "cv_mae": 30.934267566081502,
+      "unit": "kWh"
     }
   ],
   "feature_importance": [
     {
-      "feature": "dientichphong",
-      "importance": 0.5223489257018401
-    },
-    {
       "feature": "songuoi",
-      "importance": 0.14498175932299237
+      "coefficient": 25.006233703325353,
+      "importance": 0.28763095434121855
     },
     {
       "feature": "sogiobatmaylanh",
-      "importance": 0.11929662517213571
-    },
-    {
-      "feature": "tulanh",
-      "importance": 0.06227970784967202
+      "coefficient": 16.43697253983755,
+      "importance": 0.18906414113394346
     },
     {
       "feature": "quat",
-      "importance": 0.05150887709040131
+      "coefficient": 14.039944957688132,
+      "importance": 0.16149264279414444
     },
     {
-      "feature": "tang",
-      "importance": 0.04018424726952565
-    },
-    {
-      "feature": "maylanh",
-      "importance": 0.038085236807498334
+      "feature": "dientichphong",
+      "coefficient": 12.233132166883529,
+      "importance": 0.1407100134105784
     },
     {
       "feature": "loainha",
-      "importance": 0.021314620785934504
+      "coefficient": 6.554429711500006,
+      "importance": 0.07539147619941189
+    },
+    {
+      "feature": "tulanh",
+      "coefficient": 5.934775691088549,
+      "importance": 0.06826398633560969
+    },
+    {
+      "feature": "tang",
+      "coefficient": 3.461608107066942,
+      "importance": 0.03981669751645003
+    },
+    {
+      "feature": "maylanh",
+      "coefficient": 3.2715073510696087,
+      "importance": 0.0376300882686436
     }
   ],
+  "linear_regression": {
+    "intercept": 117.87206185567011,
+    "coefficients": {
+      "songuoi": 25.006233703325353,
+      "maylanh": 3.2715073510696087,
+      "quat": 14.039944957688132,
+      "tulanh": 5.934775691088549,
+      "sogiobatmaylanh": 16.43697253983755,
+      "dientichphong": 12.233132166883529,
+      "tang": 3.461608107066942,
+      "loainha": 6.554429711500006
+    },
+    "note": "Coefficients are learned after StandardScaler, so compare relative magnitude, not direct raw-unit impact."
+  },
   "summary": {
-    "money_min": 58460.0,
-    "money_max": 1119556.0,
-    "money_mean": 411545.80753138073,
-    "kwh_mean": 112.2970711297071
+    "kwh_min": 15.52,
+    "kwh_max": 317.3799999999998,
+    "kwh_mean": 115.69012345679013,
+    "money_mean_estimated": 404915.43209876545
   }
 }

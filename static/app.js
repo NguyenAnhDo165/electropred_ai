@@ -67,7 +67,7 @@ async function init(){
   testRows = await (await fetch('/api/test-results')).json();
   outlierRows = await (await fetch('/api/outliers')).json();
   const best = metrics.model_comparison.find(m => m.name === metrics.best_model) || metrics.model_comparison[0];
-  document.getElementById('model-status').textContent = `${metrics.best_model} · R² ${best.r2.toFixed(3)} · đã lọc ${metrics.cleaning?.outliers_removed || 0} outlier`;
+  document.getElementById('model-status').textContent = `Linear Regression · R² ${best.r2.toFixed(3)} · MAE ${best.mae.toFixed(1)} kWh · đã lọc ${metrics.cleaning?.outliers_removed || 0} outlier`;
   renderMetricCards(); renderModelTable(); renderOutlierTable(); renderTestTable(testRows); renderHistory();
 }
 
@@ -76,8 +76,8 @@ function renderMetricCards(){
   const cleaning = metrics.cleaning || {};
   document.getElementById('metric-cards').innerHTML = `
     <div class="stat-card"><div class="stat-val">${(best.r2*100).toFixed(1)}%</div><div class="stat-label">R² Test</div></div>
-    <div class="stat-card"><div class="stat-val">${(best.mae/1000).toFixed(1)}K</div><div class="stat-label">MAE Test</div></div>
-    <div class="stat-card"><div class="stat-val">${(best.cv_mae/1000).toFixed(1)}K</div><div class="stat-label">MAE CV 5-fold</div></div>
+    <div class="stat-card"><div class="stat-val">${best.mae.toFixed(1)}</div><div class="stat-label">MAE Test kWh</div></div>
+    <div class="stat-card"><div class="stat-val">${best.cv_mae.toFixed(1)}</div><div class="stat-label">MAE CV kWh</div></div>
     <div class="stat-card"><div class="stat-val">${fmtNumber(cleaning.outliers_removed || 0)}</div><div class="stat-label">Outlier đã loại</div></div>
     <div class="stat-card"><div class="stat-val">${metrics.split.train}/${metrics.split.test}</div><div class="stat-label">Train/Test sau lọc</div></div>
     <div class="stat-card"><div class="stat-val">${fmtNumber(cleaning.raw_rows || metrics.dataset_rows_after_clean)}</div><div class="stat-label">Dòng ban đầu</div></div>
@@ -86,7 +86,7 @@ function renderMetricCards(){
   renderCleaningBox();
 }
 function renderModelTable(){
-  document.getElementById('model-table').innerHTML = metrics.model_comparison.map(m=>`<tr><td><strong>${m.name}</strong></td><td class="num">${m.r2.toFixed(3)}</td><td>${money(m.mae)}</td><td>${money(m.rmse)}</td><td>${money(m.cv_mae)}</td></tr>`).join('');
+  document.getElementById('model-table').innerHTML = metrics.model_comparison.map(m=>`<tr><td><strong>${m.name}</strong></td><td class="num">${m.r2.toFixed(3)}</td><td class="num">${m.mae.toFixed(2)} kWh</td><td class="num">${m.rmse.toFixed(2)} kWh</td><td class="num">${m.cv_mae.toFixed(2)} kWh</td></tr>`).join('');
 }
 function renderCleaningBox(){
   const el = document.getElementById('cleaning-box');
@@ -94,8 +94,8 @@ function renderCleaningBox(){
   const c = metrics.cleaning;
   el.innerHTML = `<strong>Đã áp dụng xác suất thống kê để giảm sai số:</strong><br>
   • Lọc miền hợp lý, kiểm tra đơn giá hiệu dụng/kWh và quan hệ tiền điện ≈ sokWh × tiền/kWh.<br>
-  • Dùng IQR + robust MAD z-score để phát hiện outlier, sau đó winsorize 1%-99% cho nhãn tiền điện.<br>
-  • Train bằng log1p target transformation và chọn mô hình theo MAE trên test + 5-fold CV.<br>
+  • Dùng IQR + robust MAD z-score để phát hiện outlier, sau đó winsorize 1%-99% cho nhãn sokWh.<br>
+  • Chỉ sử dụng Linear Regression theo yêu cầu; đánh giá bằng MAE/RMSE/R² trên kWh và 5-fold CV.<br>
   <span class="num">${fmtNumber(c.outliers_removed)}</span> outlier bị loại, còn <span class="num">${fmtNumber(c.rows_after_outlier_removal)}</span> dòng để train/test.`;
 }
 function renderOutlierTable(){
@@ -106,7 +106,7 @@ function renderOutlierTable(){
   tb.innerHTML = outlierRows.map((r,i)=>`<tr><td class="num">${i+1}</td><td class="num">${r._row_id ?? '-'}</td><td class="num">${r.songuoi}</td><td class="num">${r.maylanh}</td><td class="num">${r.quat}</td><td>${money(r.tiendien)}</td><td class="num">${r.sokWh ?? '-'}</td><td>${r.outlier_reason || ''}</td></tr>`).join('');
 }
 function renderTestTable(rows){
-  document.getElementById('test-tbody').innerHTML = rows.map((r,i)=>`<tr><td class="num">${i+1}</td><td class="num">${r.songuoi}</td><td class="num">${r.maylanh}</td><td class="num">${r.quat}</td><td class="num">${r.dientichphong}m²</td><td>${houseNames[r.loainha]||r.loainha}</td><td>${money(r.actual)}</td><td>${money(r.predicted)}</td><td>${percent(r.percent_error)}</td></tr>`).join('');
+  document.getElementById('test-tbody').innerHTML = rows.map((r,i)=>`<tr><td class="num">${i+1}</td><td class="num">${r.songuoi}</td><td class="num">${r.maylanh}</td><td class="num">${r.quat}</td><td class="num">${r.dientichphong}m²</td><td>${houseNames[r.loainha]||r.loainha}</td><td class="num">${Number(r.actual_kwh ?? 0).toFixed(1)} kWh</td><td class="num">${Number(r.predicted_kwh ?? 0).toFixed(1)} kWh</td><td>${money(r.predicted)}</td><td>${percent(r.percent_error)}</td></tr>`).join('');
 }
 document.getElementById('search').oninput = e => {
   const q = e.target.value.toLowerCase();
@@ -171,17 +171,17 @@ function chart(id,type,data,options={}){
 
 function buildModelCharts(){
   if(!metrics || !testRows.length) return;
-  chart('scatterChart','scatter',{datasets:[{label:'Test set',data:testRows.map(r=>({x:r.actual,y:r.predicted}))}]});
-  chart('errorChart','bar',{labels:testRows.map((_,i)=>i+1),datasets:[{label:'Sai số',data:testRows.map(r=>r.error)}]});
-  chart('importanceChart','bar',{labels:metrics.feature_importance.map(x=>x.feature),datasets:[{label:'Importance',data:metrics.feature_importance.map(x=>x.importance*100)}]},{indexAxis:'y'});
+  chart('scatterChart','scatter',{datasets:[{label:'Test set kWh',data:testRows.map(r=>({x:r.actual_kwh,y:r.predicted_kwh}))}]});
+  chart('errorChart','bar',{labels:testRows.map((_,i)=>i+1),datasets:[{label:'Sai số kWh',data:testRows.map(r=>(r.predicted_kwh-r.actual_kwh))}]});
+  chart('importanceChart','bar',{labels:metrics.feature_importance.map(x=>x.feature),datasets:[{label:'|Hệ số| chuẩn hóa (%)',data:metrics.feature_importance.map(x=>x.importance*100)}]},{indexAxis:'y'});
 }
 
 function buildInsightCharts(){
   if(!testRows.length) return;
-  const byHouse = groupAvg(testRows,'loainha','actual');
-  chart('houseChart','bar',{labels:byHouse.map(x=>houseNames[x.key]),datasets:[{label:'Trung bình tiền điện',data:byHouse.map(x=>x.avg)}]});
-  const byPeople = groupAvg(testRows,'songuoi','actual');
-  chart('peopleChart','line',{labels:byPeople.map(x=>x.key),datasets:[{label:'Trung bình tiền điện',data:byPeople.map(x=>x.avg)}]});
+  const byHouse = groupAvg(testRows,'loainha','actual_kwh');
+  chart('houseChart','bar',{labels:byHouse.map(x=>houseNames[x.key]),datasets:[{label:'Trung bình kWh',data:byHouse.map(x=>x.avg)}]});
+  const byPeople = groupAvg(testRows,'songuoi','actual_kwh');
+  chart('peopleChart','line',{labels:byPeople.map(x=>x.key),datasets:[{label:'Trung bình kWh',data:byPeople.map(x=>x.avg)}]});
 }
 function groupAvg(rows,key,val){ const m={}; rows.forEach(r=>{(m[r[key]]??=[]).push(r[val])}); return Object.entries(m).map(([k,a])=>({key:k,avg:a.reduce((x,y)=>x+y,0)/a.length})).sort((a,b)=>+a.key-+b.key); }
 function renderRadar(input){

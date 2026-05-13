@@ -14,7 +14,7 @@
       <div class="logo-icon">⚡</div>
       <div class="logo-text">
         <h1>ElectroPred AI</h1>
-        <p>Dự đoán tiền điện sinh viên bằng Random Forest + Flask API</p>
+        <p>Dự đoán kWh bằng Linear Regression + Flask API</p>
       </div>
     </div>
     <div class="badge" id="model-status">Đang tải mô hình...</div>
@@ -90,17 +90,17 @@
       <div class="card"><div class="card-title">📊 Dự đoán vs thực tế</div><div class="chart-wrap"><canvas id="scatterChart"></canvas></div></div>
       <div class="card"><div class="card-title">🎯 Phân phối sai số</div><div class="chart-wrap"><canvas id="errorChart"></canvas></div></div>
     </div>
-    <div class="card"><div class="card-title">🏆 Tầm quan trọng đặc trưng</div><div class="chart-wrap"><canvas id="importanceChart"></canvas></div></div>
-    <div class="card"><div class="card-title">📈 So sánh mô hình</div><table class="data-table"><thead><tr><th>Mô hình</th><th>R²</th><th>MAE</th><th>RMSE</th><th>MAE CV</th></tr></thead><tbody id="model-table"></tbody></table></div>
+    <div class="card"><div class="card-title">📐 Hệ số ảnh hưởng đặc trưng</div><div class="chart-wrap"><canvas id="importanceChart"></canvas></div></div>
+    <div class="card"><div class="card-title">📈 Mô hình sử dụng</div><table class="data-table"><thead><tr><th>Mô hình</th><th>R²</th><th>MAE kWh</th><th>RMSE kWh</th><th>MAE CV kWh</th></tr></thead><tbody id="model-table"></tbody></table></div>
       <div class="card"><div class="card-title">🚫 Outlier đã loại khỏi tập train/test</div><div style="margin-bottom:10px;color:var(--text2);font-size:12px" id="outlier-count"></div><div class="scrollable"><table class="data-table"><thead><tr><th>#</th><th>Dòng gốc</th><th>Người</th><th>Máy lạnh</th><th>Quạt</th><th>Tiền điện</th><th>kWh</th><th>Lý do</th></tr></thead><tbody id="outlier-tbody"></tbody></table></div></div>
   </section>
 
   <section class="panel" id="panel-data">
-    <div class="card"><div class="card-title">🗂️ Kết quả dự đoán trên tập test</div><input id="search" class="search-box" placeholder="Tìm theo loại nhà, số người, sai số..."><div class="scrollable"><table class="data-table"><thead><tr><th>#</th><th>Người</th><th>Máy lạnh</th><th>Quạt</th><th>Diện tích</th><th>Loại nhà</th><th>Thực tế</th><th>Dự đoán</th><th>Sai số %</th></tr></thead><tbody id="test-tbody"></tbody></table></div></div>
+    <div class="card"><div class="card-title">🗂️ Kết quả dự đoán kWh trên tập test</div><input id="search" class="search-box" placeholder="Tìm theo loại nhà, số người, sai số..."><div class="scrollable"><table class="data-table"><thead><tr><th>#</th><th>Người</th><th>Máy lạnh</th><th>Quạt</th><th>Diện tích</th><th>Loại nhà</th><th>kWh thực tế</th><th>kWh dự đoán</th><th>Tiền ước tính</th><th>Sai số %</th></tr></thead><tbody id="test-tbody"></tbody></table></div></div>
   </section>
 
   <section class="panel" id="panel-insight">
-    <div class="grid-2"><div class="card"><div class="card-title">🔥 Tiền điện theo loại nhà</div><div class="chart-wrap"><canvas id="houseChart"></canvas></div></div><div class="card"><div class="card-title">📌 Tiền điện theo số người</div><div class="chart-wrap"><canvas id="peopleChart"></canvas></div></div></div>
+    <div class="grid-2"><div class="card"><div class="card-title">🔥 kWh trung bình theo loại nhà</div><div class="chart-wrap"><canvas id="houseChart"></canvas></div></div><div class="card"><div class="card-title">📌 kWh trung bình theo số người</div><div class="chart-wrap"><canvas id="peopleChart"></canvas></div></div></div>
     <div class="card"><div class="card-title">💡 Gợi ý tiết kiệm</div><div class="grid-3"><div class="tip-item"><div class="tip-icon">❄️</div><div class="tip-val">Máy lạnh</div><div class="tip-label">Ưu tiên 26°C, tắt khi ra khỏi phòng, vệ sinh lưới lọc định kỳ.</div></div><div class="tip-item"><div class="tip-icon">🌬️</div><div class="tip-val">Quạt</div><div class="tip-label">Kết hợp quạt với máy lạnh để giảm thời gian làm lạnh sâu.</div></div><div class="tip-item"><div class="tip-icon">🔌</div><div class="tip-val">Thiết bị chờ</div><div class="tip-label">Rút sạc và ổ cắm khi không dùng để giảm hao phí điện nền.</div></div></div></div>
   </section>
 
@@ -109,7 +109,7 @@
 
 </main>
 
-<footer><div class="container"><p>ElectroPred AI · Data split 80/20 random_state=42 · Flask + Random Forest</p></div></footer>
+<footer><div class="container"><p>ElectroPred AI · Linear Regression only · Data split 80/20 random_state=42 · Flask API</p></div></footer>
 <script src="/static/app.js"></script>
 </body>
 </html>

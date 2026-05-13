@@ -14,7 +14,7 @@ FEATURES = ["songuoi", "maylanh", "quat", "tulanh", "sogiobatmaylanh", "dientich
 app = Flask(__name__)
 CORS(app)
 
-model = joblib.load(MODEL_DIR / "electric_bill_model.joblib")  # fallback model: dự đoán trực tiếp tiền điện
+model = joblib.load(MODEL_DIR / "electric_bill_model.joblib")  # Linear Regression fallback: dự đoán kWh
 kwh_model_path = MODEL_DIR / "kwh_model.joblib"
 kwh_model = joblib.load(kwh_model_path) if kwh_model_path.exists() else None
 metrics = json.loads((MODEL_DIR / "metrics.json").read_text(encoding="utf-8"))
@@ -97,13 +97,11 @@ def api_predict():
         price_per_kwh = parse_price_per_kwh(payload)
         x = np.array([[data[f] for f in FEATURES]])
 
-        # Logic mới: mô hình dự đoán kWh trước, sau đó tiền điện = kWh × đơn giá người dùng chọn.
-        # Cách này phù hợp phòng trọ vì mỗi nơi có giá 3.200/3.500/3.800/4.000đ/kWh khác nhau.
+        # Linear Regression dự đoán kWh trước, sau đó tiền điện = kWh × đơn giá người dùng chọn.
         if kwh_model:
             kwh = max(0, float(kwh_model.predict(x)[0]))
         else:
-            fallback_amount = max(0, float(model.predict(x)[0]))
-            kwh = fallback_amount / float(metrics.get("average_price_per_kwh", 3500))
+            kwh = max(0, float(model.predict(x)[0]))
 
         amount = max(0, kwh * price_per_kwh)
         return jsonify({

@@ -1,6 +1,57 @@
-# ElectroPred AI - Dự đoán tiền điện sinh viên
+# ElectroPred AI - Linear Regression Only
+
+Bản này đã được sửa theo yêu cầu: **chỉ sử dụng Linear Regression**, không dùng Random Forest, Gradient Boosting, Extra Trees, Ridge hay Huber Regression.
+
+## Logic dự đoán
+
+Ứng dụng dự đoán số điện tiêu thụ trước:
+
+```text
+sokWh = Linear Regression(input features)
+```
+
+Sau đó tính tiền điện theo đơn giá người dùng chọn:
+
+```text
+Tiền điện dự kiến = kWh dự kiến × đơn giá điện
+```
+
+Các đơn giá mặc định trên giao diện:
+
+- 3.200đ/kWh
+- 3.500đ/kWh
+- 3.800đ/kWh
+- 4.000đ/kWh
+
+## Mô hình Machine Learning
+
+File `train_model.py` hiện chỉ import và huấn luyện:
+
+```python
+from sklearn.linear_model import LinearRegression
+```
+
+Pipeline sử dụng:
+
+```python
+StandardScaler() + LinearRegression()
+```
+
+Dữ liệu vẫn được chia ngẫu nhiên theo tỷ lệ 80:20 với `random_state=42`.
+
+## Xử lý dữ liệu
+
+Trước khi train, hệ thống vẫn giữ các bước thống kê để giảm sai số:
+
+- Kiểm tra miền hợp lý của input.
+- Kiểm tra quan hệ `tiendien ≈ sokWh × tien/kWh`.
+- Loại outlier bằng IQR và robust MAD z-score.
+- Winsorize nhẹ nhãn `sokWh` ở mức 1%-99%.
+- Đánh giá bằng R², MAE, RMSE và 5-fold cross-validation.
 
 ## Chạy local bằng Flask
+
+Trên Windows, không dùng `gunicorn` để chạy local.
 
 ```powershell
 cd electropred_ai
@@ -10,59 +61,55 @@ py train_model.py
 py app.py
 ```
 
-Mở trình duyệt tại: `http://127.0.0.1:5000`
+Mở trình duyệt tại:
 
-## Lỗi Chart.js kéo dài vô hạn
-
-Bản này đã tắt cơ chế responsive auto-resize của Chart.js. Canvas được khóa kích thước trong `.chart-wrap`, chart chỉ được render khi tab đang mở để tránh resize loop.
-
-## Deploy lên Flask hosting
-Dễ nhất là dùng Render hoặc Railway:
-
-1. Đẩy thư mục `electropred_ai` lên GitHub.
-2. Tạo file `Procfile` nếu chưa có:
-
-```txt
-web: gunicorn app:app
+```text
+http://127.0.0.1:5000
 ```
 
-3. Cài thêm `gunicorn` trong `requirements.txt`.
-4. Trên Render/Railway, chọn Python Web Service.
-5. Build command:
+## Lưu ý lỗi gunicorn trên Windows
+
+Nếu chạy:
+
+```powershell
+gunicorn app:app
+```
+
+và bị lỗi `No module named fcntl`, đó là lỗi bình thường vì `gunicorn` chỉ dùng cho Linux/server deploy. Trên Windows hãy dùng:
+
+```powershell
+py app.py
+```
+
+## Deploy lên Render/Railway/Floak
+
+Khi deploy trên môi trường Linux, có thể dùng `gunicorn`.
+
+Build command:
 
 ```bash
 pip install -r requirements.txt
+python train_model.py
 ```
 
-6. Start command:
+Start command:
 
 ```bash
 gunicorn app:app
 ```
 
-## Deploy lên Firebase
+`Procfile`:
 
-Firebase Hosting chỉ chạy frontend tĩnh, không chạy trực tiếp model Python Flask. Nếu muốn dùng Firebase, có 2 cách:
-
-### Cách 1: Firebase Hosting + Flask API riêng
-
-- Frontend deploy lên Firebase Hosting.
-- Backend Flask deploy lên Render/Railway.
-- Trong frontend đổi URL `/api/predict` thành URL API Flask thật, ví dụ `https://ten-app.onrender.com/api/predict`.
-
-### Cách 2: Firebase Functions
-
-Cách này phức tạp hơn vì phải viết lại backend sang Node.js hoặc dùng Cloud Run cho Python.
-
-Khuyến nghị cho project này: deploy Flask lên Render/Railway trước, vì model đang là Python `.joblib`.
-
-
-## Cập nhật đơn giá điện
-
-Frontend đã có mục **Đơn giá điện phòng trọ** cho người dùng chọn 3.200 / 3.500 / 3.800 / 4.000đ/kWh. Backend không còn lấy trực tiếp tiền điện dự đoán làm kết quả cuối, mà ưu tiên dự đoán `sokWh`, sau đó tính:
-
-```text
-Tiền điện dự kiến = kWh dự kiến × đơn giá điện người dùng chọn
+```txt
+web: gunicorn app:app
 ```
 
-API `/api/predict` nhận thêm trường `price_per_kwh`.
+## Deploy với Firebase
+
+Firebase Hosting chỉ phù hợp với frontend tĩnh. Vì project này dùng Flask + model `.joblib`, nên nên triển khai theo hướng:
+
+- Frontend trên Firebase Hosting.
+- Backend Flask trên Render/Railway/Floak/Cloud Run.
+- Frontend gọi API Flask public, ví dụ `/api/predict` đổi thành URL backend thật.
+
+Đối với bài nộp môn học, cách đơn giản nhất là chạy Flask local hoặc deploy Flask lên Render/Railway/Floak.
